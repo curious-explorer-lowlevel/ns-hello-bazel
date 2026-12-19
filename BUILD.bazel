@@ -1,0 +1,12 @@
+genrule(
+    name = "greeting",
+    outs = ["message.txt"],
+    cmd = "echo 'Hello from Bazel' > $@",
+)
+
+genrule(
+    name = "check",
+    srcs = [":greeting"],
+    outs = ["result.txt"],
+    cmd = "grep -Fx 'Hello from Bazel' $< > $@",
+)
