@@ -1,0 +1,39 @@
+name: Bazel greeting
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/demo.yml]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Bazel service
+        type: choice
+        default: runner
+        options: [runner, cache, remote]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: namespace-profile-default
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: bazel-contrib/setup-bazel@0.19.0
+      - name: Build and verify greeting
+        shell: bash
+        env:
+          USE_BAZEL_VERSION: 7.6.1
+          MODE: ${{ inputs.mode || 'runner' }}
+        run: |
+          args=()
+          if [[ "$MODE" != runner ]]; then
+            rc="$RUNNER_TEMP/hello.bazelrc"
+            remote=false
+            if [[ "$MODE" == remote ]]; then remote=true; fi
+            nsc bazel setup --remote="$remote" --bazelrc="$rc"
+            args+=("--bazelrc=$rc")
+          fi
+          bazel "${args[@]}" build //:check
+          grep -Fx 'Hello from Bazel' bazel-bin/result.txt
